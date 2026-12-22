@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دفتر حساب و راس‌گیر چک</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="دفتر حساب">
+<meta name="format-detection" content="telephone=no">
+<meta name="claude:search" content="برنامه حسابداری فارسی برای ثبت اسناد دریافت و پرداخت و چک، محاسبه خودکار مانده حساب اشخاص و کارمزد چک، و راس‌گیر چک.">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9efec;--card:#fff;--ink:#10312e;--mut:#5b716d;--line:#c5d5d0;--acc:#0b6e63;--on:#fff;--neg:#a8322d;box-sizing:border-box;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1e1c;--card:#142c29;--ink:#e3efec;--mut:#92aaa5;--line:#2a4844;--acc:#4cc2b0;--on:#05201d;--neg:#ff8d85;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0d1e1c;--card:#142c29;--ink:#e3efec;--mut:#92aaa5;--line:#2a4844;--acc:#4cc2b0;--on:#05201d;--neg:#ff8d85;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 Vazirmatn,Tahoma,sans-serif}
+main{max-width:640px;margin:auto;padding:12px}
+h1{font-size:22px;margin:4px 0 10px;border-bottom:4px double var(--acc);padding-bottom:8px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%;min-width:0}
+button{cursor:pointer}
+button.main,nav button.on{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label{display:block;color:var(--mut);font-size:13px;margin-top:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border:0}
+.row small{display:block;color:var(--mut)}
+.row button{width:auto;padding:2px 10px;font-size:13px}
+.neg{color:var(--neg)}.pos{color:var(--acc)}
+.big{font-size:22px;font-weight:700}
+body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font-size:16px;min-height:44px;border-radius:10px;touch-action:manipulation}
+select{-webkit-appearance:menulist}
+.row button{min-height:36px}
+main{padding-bottom:140px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;margin:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+html:root{--bg:#f1f2f8;--card:#fff;--ink:#1c1e3a;--mut:#62657f;--line:#dcdeea;--acc:#3a3fa8;--on:#fff}
+@media(prefers-color-scheme:dark){html:root:not([data-theme=light]){--bg:#11122a;--card:#1c1e3d;--ink:#eceefc;--mut:#a3a6c6;--line:#33365f;--acc:#a9adff;--on:#11122a}}
+html:root[data-theme=dark]{--bg:#11122a;--card:#1c1e3d;--ink:#eceefc;--mut:#a3a6c6;--line:#33365f;--acc:#a9adff;--on:#11122a}
+h1{background:#262a6e;color:#fff;border:0;border-bottom:5px solid #e0b252;border-radius:16px;padding:18px 16px;text-align:center}
+.box{border:0;border-radius:18px;padding:16px}
+button,input,select,textarea{border-radius:12px}
+nav button{font-size:13px;padding:4px;line-height:1.6}
+main{padding-bottom:150px}
+</style>
+</head>
+<body>
+<main>
+<h1>دفتر حساب و راس‌گیر چک</h1>
+<nav id="nav"></nav>
+<div id="view"></div>
+</main>
+<script>
+const KEY='hesab-v1';
+let S={docs:[],rate:3},canSave=true,tab=0,who='',rows=[{a:'',d:''}],armed='';
+try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){canSave=false}
+S.goods=S.goods||[];S.people=S.people||[];
+function avail(n){const g=S.goods.find(g=>g.name==n),set=new Set(g?g.serials:[]);S.docs.forEach(x=>{if(x.item==n&&x.type=='buy'&&x.note&&!/^فاکتور \d+$/.test(x.note))set.add(x.note)});S.docs.forEach(x=>{if(x.item==n&&x.type=='sale')set.delete(x.note)});return[...set]}
+function serial(k){const r=F.rows[k],l=F.type=='sale'?avail(r.i.trim()):[],a=`data-r="${k}" data-c="s" aria-label="سریال"`;return l.length?`<select ${a}><option value="">انتخاب سریال / IMEI</option>${l.map(s=>`<option ${s==r.s?'selected':''}>${esc(s)}</option>`).join('')}</select>`:`<input ${a} value="${esc(r.s)}" placeholder="سریال / IMEI">`}
+const $=id=>document.getElementById(id);
+const save=()=>{try{if(canSave)localStorage.setItem(KEY,JSON.stringify(S))}catch(e){canSave=false}};
+const en=s=>String(s).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+const num=s=>+en(s).replace(/٫/g,'.').replace(/[^\d.]/g,'')||0;
+const fa=n=>Math.round(n).toLocaleString('fa-IR');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function dn(y,m,d){y+=1595;return -355668+365*y+Math.floor(y/33)*8+Math.floor((y%33+3)/4)+d+(m<7?(m-1)*31:(m-7)*30+186)}
+function parse(s){const p=en(s).trim().replace(/^(\d{4})(\d\d)(\d\d)$/,'$1/$2/$3').split(/[\/\-.]/).map(Number);if(p.length!=3)return null;const[y,m,d]=p;
+if(!(y>1300&&y<1500&&m>=1&&m<=12&&d>=1&&d<=(m<7?31:m<12?30:dn(y+1,1,1)-dn(y,12,1))))return null;return dn(y,m,d)}
+function date(n){let y=1350,m=1;while(dn(y+1,1,1)<=n)y++;while(m<12&&dn(y,m+1,1)<=n)m++;return y+'/'+String(m).padStart(2,'0')+'/'+String(n-dn(y,m,1)+1).padStart(2,'0')}
+const today=(()=>{const p=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date()),g=t=>parseInt(p.find(x=>x.type==t).value);return date(dn(g('year'),g('month'),g('day')))})();
+
+const T={cin:['دریافت چک',-1],cout:['پرداخت چک',1],in:['دریافت نقد / واریز',-1],out:['پرداخت نقد / واریز',1],sale:['فروش نسیه',1],buy:['خرید نسیه',-1],exp:['هزینه (در نام، عنوان هزینه)',0],od:['مانده اول: بدهکار',1],oc:['مانده اول: بستانکار',-1]};
+const net=x=>x.amt-(x.fee||0);
+const effect=x=>x.st==2?0:T[x.type][1]*net(x);
+const ST=['در جریان','وصول شد','برگشت خورد'];
+function stock(){const m=new Map();S.goods.forEach(g=>m.set(g.name,{in:g.serials.length,out:0,cost:g.serials.length*g.buy}));S.docs.forEach(x=>{if(!x.item||!/^(sale|buy)$/.test(x.type))return;const i=m.get(x.item)||{in:0,out:0,cost:0};if(x.type=='buy'){i.in+=x.qty;i.cost+=x.amt}else i.out+=x.qty;m.set(x.item,i)});return m}
+const bal=b=>b?`<b class="${b>0?'pos':'neg'}">${fa(Math.abs(b))} ${b>0?'بدهکار':'بستانکار'}</b>`:'<b>تسویه</b>';
+const fee=(a,days,r)=>Math.round(a*r/100*Math.max(0,days)/30);
+const names=()=>[...new Set([...S.people.map(p=>p.name),...S.docs.filter(x=>x.type!='exp').map(x=>x.name)])];
+function defView(){return`<div class="box"><b>تعریف کالا</b><label for="gn">نام کالا</label><input id="gn"><div class="two"><div><label for="gb">قیمت خرید</label><input id="gb" inputmode="numeric"></div><div><label for="gs">قیمت فروش</label><input id="gs" inputmode="numeric"></div></div><label for="gr">سریال‌های موجود (هر خط یکی)</label><textarea id="gr" rows="3" dir="ltr"></textarea><button class="main" data-addg="1">ذخیره کالا</button>${S.goods.map((g,i)=>`<div class="row"><div><b>${esc(g.name)}</b><small>فروش ${fa(g.sell)} | سریال آزاد ${fa(avail(g.name).length)}</small></div><button data-dg="${i}">${armed=='g'+i?'تأیید حذف':'حذف'}</button></div>`).join('')}</div>
+<div class="box"><b>تعریف شخص</b><label for="pn">نام</label><input id="pn"><label for="pp">شماره تماس</label><input id="pp" inputmode="tel"><p></p><button class="main" data-addp="1">ذخیره شخص</button>${S.people.map((p,i)=>`<div class="row"><div><b>${esc(p.name)}</b><small>${esc(p.phone)}</small></div><button data-dp="${i}">${armed=='p'+i?'تأیید حذف':'حذف'}</button></div>`).join('')}</div>`}
+const docRow=x=>`<div class="row"><div><b>${esc(x.name)}</b> — ${T[x.type][0]}<small>${x.date}${x.due?' | سررسید '+x.due:''}${x.item?' | '+esc(x.item)+' × '+fa(x.qty):''}${x.note?' | '+esc(x.note):''}</small>${x.due?`<button data-st="${x.id}">${ST[x.st||0]}</button>`:''}${x.fee?`<small>کارمزد ${fa(x.fee)} | خالص ${fa(net(x))}</small>`:''}</div><div style="text-align:left"><span class="${effect(x)>0?'pos':'neg'}">${fa(x.amt)}</span><br><button data-del="${x.id}">${armed==x.id?'تأیید حذف':'حذف'}</button></div></div>`;
+
+const blank=()=>({type:'sale',name:'',date:today,paid:'',rows:[{i:'',q:'1',p:'',s:''}]});
+let F=blank(),open=0;
+const total=()=>F.rows.reduce((s,r)=>s+num(r.q)*num(r.p),0);
+function invView(){const n=names(),inp=(a,val,ph,extra='')=>`<input ${a} value="${esc(val)}" placeholder="${ph}" aria-label="${ph}" ${extra}>`;
+const all=S.docs.filter(x=>x.inv),ids=[...new Set(all.map(x=>x.inv))].reverse();
+return`<div class="box"><select data-f="type"><option value="sale">فاکتور فروش</option><option value="buy" ${F.type=='buy'?'selected':''}>فاکتور خرید</option></select><label>نام شخص</label>${inp('data-f="name"',F.name,'نام شخص','list="in"')}<datalist id="in">${n.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><label>تاریخ</label>${inp('data-f="date"',F.date,'تاریخ','inputmode="numeric"')}<datalist id="ig">${[...stock().keys()].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+${F.rows.map((r,k)=>{const a=c=>`data-r="${k}" data-c="${c}"`;return`<label>قلم ${fa(k+1)}</label>${inp(a('i'),r.i,'نام کالا','list="ig"')}<div class="two">${inp(a('q'),r.q,'تعداد','inputmode="numeric"')}${inp(a('p'),r.p,'قیمت واحد','inputmode="numeric"')}</div><div id="sr${k}">${serial(k)}</div>`}).join('')}
+<p><button data-line="1">افزودن قلم</button></p><label>مبلغ نقدی پرداخت‌شده</label>${inp('data-f="paid"',F.paid,'مبلغ نقدی','inputmode="numeric"')}<p>جمع فاکتور: <b id="tot">${fa(total())}</b></p><button class="main" data-inv="1">ثبت فاکتور</button><p id="im" class="neg"></p></div>
+<div class="box">${ids.map(id=>{const l=all.filter(x=>x.inv==id),g=l.filter(x=>x.item),paid=l.filter(x=>!x.item).reduce((s,x)=>s+x.amt,0),t=g.reduce((s,x)=>s+x.amt,0);return`<div class="row"><div><b>فاکتور ${fa(id)}</b> — ${esc(l[0].name)}<small>${l[0].date} | جمع ${fa(t)}</small></div><button data-open="${id}">مشاهده</button></div>${open==id?g.map(x=>`<small>${esc(x.item)}: ${fa(x.qty)} × ${fa(x.amt/x.qty)} = ${fa(x.amt)} ${esc(x.note)}</small><br>`).join('')+`<b>پرداخت ${fa(paid)} | مانده ${fa(t-paid)}</b>`:''}`}).join('')||'هنوز فاکتوری ثبت نشده.'}</div>`}
+function saveInv(){const d=parse(F.date),name=F.name.trim(),l=F.rows.filter(r=>r.i.trim()||r.p);
+if(!name||d==null||!l.length||!l.every(r=>r.i.trim()&&num(r.q)&&num(r.p))){$('im').textContent='نام، تاریخ و نام، تعداد و قیمت هر قلم را کامل کنید.';return}
+const picked=new Set();if(F.type=='sale')for(const r of l){const s=r.s.trim(),has=avail(r.i.trim()).length;if(has&&(!s||num(r.q)!=1||picked.has(s))){$('im').textContent='برای کالای سریال‌دار، هر قلم یک عدد با یک سریال جدا انتخاب کنید.';return}if(s)picked.add(s)}
+const inv=Math.max(0,...S.docs.map(x=>x.inv||0))+1,base=Date.now(),add=(k,o)=>S.docs.push({id:String(base+k),name,inv,date:date(d),due:'',fee:0,st:0,item:'',qty:0,note:'فاکتور '+inv,...o});
+l.forEach((r,k)=>add(k,{type:F.type,item:r.i.trim(),qty:num(r.q),amt:num(r.q)*num(r.p),note:r.s.trim()}));
+if(num(F.paid))add(l.length,{type:F.type=='sale'?'in':'out',amt:num(F.paid)});
+save();F=blank();open=inv;draw()}
+function draw(){
+$('nav').innerHTML=['🧾 اسناد','👥 اشخاص','⏱ راس‌گیر','⚙️ تنظیمات','📊 گزارش','🛒 فاکتور','📦 تعریف'].map((t,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}">${t}</button>`).join('');
+const v=$('view');
+const warn=canSave?'':'<div class="box neg">ذخیره‌سازی در این مرورگر کار نمی‌کند؛ اطلاعات با بستن صفحه پاک می‌شود.</div>';
+if(tab==0){v.innerHTML=warn+`<form class="box" id="f">
+<label for="type">نوع سند</label><select id="type">${Object.entries(T).map(([k,t])=>`<option value="${k}">${t[0]}</option>`).join('')}</select>
+<label for="name">نام شخص</label><input id="name" list="ns" required><datalist id="ns">${names().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+<div class="two"><div><label for="amt">مبلغ (تومان)</label><input id="amt" inputmode="numeric"></div><div><label for="date">تاریخ سند</label><input id="date" inputmode="numeric" value="${today}"></div></div>
+<div id="goods"><label for="item">نام کالا</label><input id="item" list="is"><datalist id="is">${[...stock().keys()].map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div class="two"><div><label for="qty">تعداد</label><input id="qty" inputmode="numeric" value="1"></div><div><label for="price">قیمت واحد</label><input id="price" inputmode="numeric"></div></div></div>
+<div id="chq" class="two"><div><label for="due">سررسید چک</label><input id="due" inputmode="numeric" placeholder="14051215"></div><div><label for="rate">کارمزد ماهانه (٪)</label><input id="rate" inputmode="decimal" value="${S.rate}"></div></div>
+<label for="note">توضیحات / شماره چک / IMEI</label><input id="note">
+<p id="prev"></p><button class="main">ثبت سند</button></form>
+<div class="box">${S.docs.slice().reverse().map(docRow).join('')||'هنوز سندی ثبت نشده. اولین سند را بالا ثبت کنید.'}</div>`;live()}
+if(tab==1){const list=S.docs.filter(x=>x.name==who);
+if(who&&list.length){let b=0;v.innerHTML=warn+`<button data-who="">بازگشت به همه اشخاص</button><div class="box"><div class="big">${esc(who)}</div>${list.map(x=>{b+=effect(x);return docRow(x)+`<small>مانده: ${bal(b)}</small>`}).join('')}</div>`}
+else{let r=0,p=0;const h=names().map(n=>{const b=S.docs.filter(x=>x.name==n).reduce((s,x)=>s+effect(x),0);b>0?r+=b:p-=b;return`<div class="row"><b>${esc(n)}</b><span>${bal(b)} <button data-who="${esc(n)}">گردش حساب</button></span></div>`}).join('');
+v.innerHTML=warn+`<div class="box two"><div>جمع طلب‌ها<div class="big pos">${fa(r)}</div></div><div>جمع بدهی‌ها<div class="big neg">${fa(p)}</div></div></div><div class="box">${h||'با ثبت سند، اشخاص خودکار اینجا می‌آیند.'}</div>`}}
+if(tab==2){v.innerHTML=`<div class="box">
+<div class="two"><div><label for="base">تاریخ مبنا</label><input id="base" inputmode="numeric" value="${today}"></div><div><label for="rr">کارمزد ماهانه (٪)</label><input id="rr" inputmode="decimal" value="${S.rate}"></div></div>
+${rows.map((r,i)=>`<div class="two"><div><label>مبلغ چک ${fa(i+1)}</label><input data-i="${i}" data-k="a" inputmode="numeric" value="${esc(r.a)}" aria-label="مبلغ"></div><div><label>سررسید</label><input data-i="${i}" data-k="d" inputmode="numeric" placeholder="14051215" value="${esc(r.d)}" aria-label="سررسید"></div></div>`).join('')}
+<p></p><div class="two"><button data-add="1">افزودن چک</button><button data-clear="1">پاک کردن</button></div></div><div class="box" id="res"></div>`;rass()}
+if(tab==4){let sale=0,cogs=0,exp=0;const m=stock();S.docs.forEach(x=>{if(x.type=='sale')sale+=x.amt;if(x.type=='exp')exp+=x.amt});m.forEach(i=>{if(i.in)cogs+=i.out*i.cost/i.in});const due=S.docs.filter(x=>x.due&&!x.st).sort((a,b)=>parse(a.due)-parse(b.due));
+v.innerHTML=`<div class="box">فروش: <b>${fa(sale)}</b><br>بهای کالای فروخته‌شده: ${fa(cogs)}<br>هزینه‌ها: ${fa(exp)}<div class="big ${sale-cogs-exp<0?'neg':'pos'}">سود: ${sale-cogs-exp<0?'−':''}${fa(Math.abs(sale-cogs-exp))}</div></div><div class="box"><b>موجودی انبار</b>${[...m].map(([n,i])=>`<div class="row"><span>${esc(n)}</span><b class="${i.in<i.out?'neg':''}">${(i.in-i.out).toLocaleString('fa-IR')}</b></div>`).join('')||'<p>با ثبت خرید و فروش کالا پر می‌شود.</p>'}</div><div class="box"><b>چک‌های در جریان</b>${due.map(docRow).join('')||'<p>چکی در جریان نیست.</p>'}</div>`}
+if(tab==6)v.innerHTML=warn+defView();
+if(tab==5)v.innerHTML=warn+invView();
+if(tab==3){v.innerHTML=warn+`<div class="box"><label for="dr">کارمزد ماهانه پیش‌فرض (٪)</label><input id="dr" inputmode="decimal" value="${S.rate}"></div>
+<div class="box">پشتیبان: متن زیر را کپی و جای امنی نگه دارید. برای بازیابی، متن پشتیبان را جایگزین کنید و دکمه را بزنید.<textarea id="bk" rows="6" dir="ltr">${esc(JSON.stringify(S))}</textarea><button data-restore="1">${armed=='r'?'تأیید: اطلاعات فعلی جایگزین شود':'بازیابی از متن بالا'}</button><p id="msg"></p></div>`}
+}
+function calc(){const a=num($('amt').value),c=$('type').value[0]=='c',s=parse($('date').value),e=parse($('due').value);
+return{a,c,s,e,fee:c&&s!=null&&e!=null?fee(a,e-s,num($('rate').value)):0}}
+function live(){$('goods').style.display=/^(sale|buy)$/.test($('type').value)?'':'none';const k=calc();$('chq').style.display=k.c?'':'none';
+$('prev').innerHTML=!k.a?'':k.c?(k.e==null?'سررسید را وارد کنید.':`${fa(k.e-k.s)} روز | کارمزد ${fa(k.fee)} | <b>خالص ${fa(k.a-k.fee)}</b>`):`مبلغ: <b>${fa(k.a)}</b> تومان`}
+function rass(){const b=parse($('base').value);let sum=0,w=0,f=0,bad=0;
+rows.forEach(r=>{const a=num(r.a),d=parse(r.d);if(!a&&!r.d)return;if(!a||d==null||b==null){bad++;return}sum+=a;w+=a*(d-b);f+=fee(a,d-b,num($('rr').value))});
+const days=sum?Math.round(w/sum):0;
+$('res').innerHTML=(sum?`راس چک‌ها<div class="big pos">${date(b+days)}</div>${fa(days)} روز بعد از تاریخ مبنا<br>جمع مبلغ: <b>${fa(sum)}</b><br>کارمزد: <b class="neg">${fa(f)}</b><br>خالص: <b>${fa(sum-f)}</b>`:'مبلغ و سررسید چک‌ها را وارد کنید.')+(bad?`<p class="neg">${fa(bad)} ردیف ناقص است و حساب نشد.</p>`:'')}
+document.addEventListener('input',e=>{const t=e.target;
+if(t.id=='qty'||t.id=='price'){const v=num($('qty').value)*num($('price').value);if(v)$('amt').value=v}
+if(t.closest('#f'))live();
+if(t.dataset.f)F[t.dataset.f]=t.value;
+if(t.dataset.c)F.rows[t.dataset.r][t.dataset.c]=t.value;
+if(tab==5)$('tot').textContent=fa(total());
+if(t.dataset.k){rows[t.dataset.i][t.dataset.k]=t.value}
+if(tab==2)rass();
+if(t.id=='dr'){S.rate=num(t.value);save()}});
+document.addEventListener('change',e=>{if(tab==0&&$('f'))live();const t=e.target;
+if(t.dataset.f=='type'){F.rows.forEach(r=>r.s='');draw()}
+if(t.dataset.c=='i'){const k=+t.dataset.r,r=F.rows[k],g=S.goods.find(g=>g.name==r.i.trim());r.s='';$('sr'+k).innerHTML=serial(k);if(g){r.p=String(F.type=='sale'?g.sell:g.buy);document.querySelector(`[data-r="${k}"][data-c="p"]`).value=r.p;$('tot').textContent=fa(total())}}});
+document.addEventListener('submit',e=>{e.preventDefault();const k=calc(),name=$('name').value.trim();
+if(!name||!k.a||k.s==null||(k.c&&k.e==null)){$('prev').innerHTML='<span class="neg">نام، مبلغ و تاریخ‌ها را درست وارد کنید (مثل 1405/10/02).</span>';return}
+S.docs.push({id:String(Date.now()),type:$('type').value,name,amt:k.a,fee:k.fee,date:date(k.s),due:k.c?date(k.e):'',note:$('note').value.trim(),st:0,item:/^(sale|buy)$/.test($('type').value)?$('item').value.trim():'',qty:num($('qty').value)});save();draw()});
+document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
+if(d.tab){tab=+d.tab;who='';armed='';scrollTo(0,0)}
+else if('who'in d)who=d.who;
+else if(d.del){if(armed!=d.del)armed=d.del;else{S.docs=S.docs.filter(x=>x.id!=d.del);armed='';save()}}
+else if(d.st){const x=S.docs.find(x=>x.id==d.st);x.st=((x.st||0)+1)%3;save()}
+else if(d.line)F.rows.push({i:'',q:'1',p:'',s:''});
+else if(d.open)open=open==d.open?0:+d.open;
+else if(d.inv){saveInv();return}
+else if(d.addg){const name=$('gn').value.trim();if(!name)return;let g=S.goods.find(g=>g.name==name);if(!g){g={name,buy:0,sell:0,serials:[]};S.goods.push(g)}g.buy=num($('gb').value)||g.buy;g.sell=num($('gs').value)||g.sell;g.serials=[...new Set([...g.serials,...$('gr').value.split('\n').map(s=>s.trim()).filter(Boolean)])];save()}
+else if(d.addp){const name=$('pn').value.trim();if(!name)return;const p={name,phone:$('pp').value.trim()},i=S.people.findIndex(x=>x.name==name);i<0?S.people.push(p):S.people[i]=p;save()}
+else if(d.dg||d.dp){const key=d.dg?'g'+d.dg:'p'+d.dp;if(armed!=key)armed=key;else{d.dg?S.goods.splice(+d.dg,1):S.people.splice(+d.dp,1);armed='';save()}}
+else if(d.add)rows.push({a:'',d:''});
+else if(d.clear)rows=[{a:'',d:''}];
+else if(d.restore){const text=$('bk').value;try{const n=JSON.parse(text);if(!Array.isArray(n.docs)||!n.docs.every(x=>T[x.type]&&parse(x.date)!=null))throw 0;
+if(armed!='r'){armed='r';e.target.textContent='تأیید: اطلاعات فعلی جایگزین شود';return}
+S=n;S.rate=+S.rate||0;S.goods=(S.goods||[]).map(g=>({name:String(g.name),buy:+g.buy||0,sell:+g.sell||0,serials:[].concat(g.serials||[]).map(String)}));S.people=(S.people||[]).map(p=>({name:String(p.name),phone:String(p.phone||'')}));S.docs.forEach(x=>{x.id=String(+x.id);x.amt=+x.amt||0;x.fee=+x.fee||0;x.st=[1,2].includes(+x.st)?+x.st:0;x.qty=+x.qty||0;x.item=String(x.item||'');x.inv=+x.inv||0;x.note=String(x.note||'');x.date=date(parse(x.date));x.due=x.due&&parse(x.due)!=null?date(parse(x.due)):''});armed='';save()}catch(x){$('msg').textContent='متن پشتیبان معتبر نیست.';return}}
+else return;
+draw()});
+draw();
+</script>
+</body>
+</html>
